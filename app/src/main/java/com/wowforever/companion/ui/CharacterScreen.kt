@@ -130,7 +130,7 @@ private fun ProfileTab() {
             Text("W", color = Color(0xFFFFC629), fontSize = 34.sp, fontWeight = FontWeight.Black)
             Icon(Icons.Rounded.Person, null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
-        Box(Modifier.fillMaxWidth().height(150.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
+        Box(Modifier.fillMaxWidth().height(if (apiBaseUrl.isBlank()) 250.dp else 150.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(p?.optString("name")?.takeIf { it.isNotBlank() } ?: "Elonye Holylight", color = Color(0xFFF4F0E9), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                 val level = p?.optInt("level", 33) ?: 33
