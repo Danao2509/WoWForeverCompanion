@@ -71,47 +71,58 @@ fun CharacterScreen() {
 
 @Composable
 private fun ProfileTab() {
-    var subTab by remember { mutableStateOf("Mon équipement") }
+    var selectedPage by remember { mutableStateOf("PERSONNAGE") }
+    var hd by remember { mutableStateOf(true) }
     val left = listOf("Tête", "Cou", "Épaules", "Dos", "Torse", "Chemise", "Tabard", "Poignets")
     val right = listOf("Mains", "Taille", "Jambes", "Pieds", "1er anneau", "2e anneau", "1er bijou", "2e bijou")
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(Color(0xFF100F0D))) {
-        Column(Modifier.fillMaxWidth().background(Color(0xFF1D1B17)).padding(horizontal = 20.dp, vertical = 16.dp)) {
-            Text("Elonye Holylight", color = Color(0xFFF0E6D0), fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Prêtre · Niveau 33 · EU · WoW Forever", color = Muted, fontSize = 12.sp)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(Color(0xFF100D0C))) {
+        Row(Modifier.fillMaxWidth().height(62.dp).background(Color(0xFF382725)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("☰", color = Color.White, fontSize = 25.sp)
+            Text("W", color = Color(0xFFFFC629), fontSize = 34.sp, fontWeight = FontWeight.Black)
+            Icon(Icons.Rounded.Person, null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            listOf("Mon équipement", "Quêtes", "Talents").forEach { label ->
-                val active = subTab == label
-                Surface(onClick = { subTab = label }, color = if (active) Color(0xFF29251D) else Color.Transparent,
-                    shape = RoundedCornerShape(28.dp), border = androidx.compose.foundation.BorderStroke(1.dp, if (active) Gold else Color(0xFF49443B))) {
-                    Text(label, Modifier.padding(horizontal = 19.dp, vertical = 12.dp), color = if (active) Gold else Color(0xFFBDB6A9), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Box(Modifier.fillMaxWidth().height(174.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Elonye Holylight", color = Color(0xFFF4F0E9), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text("33  Humain  Prêtresse - Normal", color = Color.White, fontSize = 15.sp)
+            }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Color(0xFF211A17)).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            listOf("PERSONNAGE", "COLLECTIONS", "JOUEUR CONTRE JOUEUR").forEach { label ->
+                Column(Modifier.clickable { selectedPage = label }.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(label, color = if (selectedPage == label) Color.White else Color(0xFFFFC629), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(if (selectedPage == label) Color(0xFFFFC629) else Color.Transparent))
                 }
             }
         }
-        when (subTab) {
-            "Mon équipement" -> {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(7.dp)) { left.forEachIndexed { i, name -> GearSlot(name, i) } }
-                    Box(Modifier.weight(1.35f).height(680.dp).padding(top = 25.dp).clip(RoundedCornerShape(80.dp)).background(Brush.verticalGradient(listOf(Color(0xFF29251E), Color(0xFF151411), Color(0xFF0D0C0B)))), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.Person, null, tint = Color(0xFFB9A58A), modifier = Modifier.size(145.dp))
-                            Text("Elonye", color = Color(0xFFD8C7A7), fontSize = 12.sp)
-                            Text("Modèle 3D à charger", color = Muted, fontSize = 9.sp)
+        if (selectedPage == "PERSONNAGE") {
+            Box(Modifier.fillMaxWidth().height(680.dp).background(Brush.verticalGradient(listOf(Color(0xFF3B342A), Color(0xFF24211B), Color(0xFF100D0C))))) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 22.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                    Column(Modifier.width(58.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) { left.forEachIndexed { i, name -> GearSlot(name, i) } }
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Rounded.Person, null, tint = Color(0xFFD4C2A4), modifier = Modifier.size(205.dp))
+                            Text("Aperçu du personnage", color = Color(0xFFBDAE96), fontSize = 10.sp)
                         }
                     }
-                    Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(7.dp)) { right.forEachIndexed { i, name -> GearSlot(name, i + 8) } }
+                    Column(Modifier.width(58.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) { right.forEachIndexed { i, name -> GearSlot(name, i + 8) } }
                 }
-                Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.Center) {
+                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     listOf("Main droite", "Main gauche", "À distance").forEachIndexed { i, name -> GearSlot(name, i + 16, compact = true) }
                 }
             }
-            "Quêtes" -> Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                SectionTitle("QUÊTES", "Progression du personnage")
-                Text("Les quêtes seront affichées ici après synchronisation du profil Blizzard.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+            Row(Modifier.fillMaxWidth().background(Color(0xFF1B1512)).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("SD", color = if (!hd) Color(0xFFFFC629) else Color.White, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Switch(checked = hd, onCheckedChange = { hd = it })
+                Spacer(Modifier.width(8.dp))
+                Text("HD", color = if (hd) Color(0xFFFFC629) else Color.White, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("⇩  Sauvegarder l’image", color = Color(0xFFFFC629), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
-            else -> Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                SectionTitle("TALENTS", "Spécialisations et arbre de talents")
-                Text("Les talents seront affichés ici après synchronisation du profil Blizzard.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+        } else {
+            Box(Modifier.fillMaxWidth().height(300.dp).padding(20.dp), contentAlignment = Alignment.Center) {
+                Text("Données de cette section à synchroniser.", color = Muted)
             }
         }
     }
