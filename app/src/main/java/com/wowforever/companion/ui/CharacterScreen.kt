@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,6 +79,9 @@ fun CharacterScreen() {
 private fun ProfileTab() {
     var selectedPage by remember { mutableStateOf("PERSONNAGE") }
     var hd by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("wow_companion", android.content.Context.MODE_PRIVATE) }
+    var apiBaseUrl by remember { mutableStateOf(prefs.getString("api_base_url", BuildConfig.WOW_API_BASE_URL).orEmpty()) }
     var profile by remember { mutableStateOf<JSONObject?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -89,7 +93,7 @@ private fun ProfileTab() {
             loading = true
             error = null
             try {
-                profile = CharacterApi.load(BuildConfig.WOW_API_BASE_URL, "Elonye", "Holylight", "eu")
+                profile = CharacterApi.load(apiBaseUrl, "Elonye", "Holylight", "eu")
             } catch (e: Exception) {
                 error = e.message ?: "Impossible de charger le personnage."
             } finally { loading = false }
@@ -135,6 +139,10 @@ private fun ProfileTab() {
                 Text("$level  $race  $clazz - Normal", color = Color.White, fontSize = 15.sp)
                 if (loading) Text("Synchronisation Blizzard…", color = Color(0xFFFFD65A), fontSize = 11.sp)
                 error?.let { Text(it, color = Color(0xFFFF8B80), fontSize = 11.sp, maxLines = 2) }
+                if (apiBaseUrl.isBlank()) {
+                    OutlinedTextField(value = apiBaseUrl, onValueChange = { apiBaseUrl = it }, label = { Text("URL HTTPS du serveur API") }, singleLine = true)
+                    TextButton(onClick = { prefs.edit().putString("api_base_url", apiBaseUrl.trim()).apply(); refresh() }) { Text("Enregistrer le serveur et synchroniser", color = Color(0xFFFFC629)) }
+                }
                 if (profile == null && !loading) TextButton(onClick = { refresh() }) { Text("Réessayer", color = Color(0xFFFFC629)) }
             }
         }
