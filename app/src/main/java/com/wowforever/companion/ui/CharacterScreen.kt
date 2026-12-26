@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Work
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.wowforever.companion.BuildConfig
 import com.wowforever.companion.data.CharacterApi
 import kotlinx.coroutines.launch
@@ -32,7 +31,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,24 +58,22 @@ fun CharacterScreen() {
     val tabs = listOf("Fiche", "Armurerie", "Stats", "Métiers")
     Surface(Modifier.fillMaxSize(), color = Night) {
         Column(Modifier.fillMaxSize()) {
-            if (selected != "Fiche") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("AZEROTH COMPANION", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        Text("WoW Forever", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Box(Modifier.clip(CircleShape).background(Panel2).padding(10.dp)) { Icon(Icons.Rounded.AutoAwesome, null, tint = Gold) }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("AZEROTH COMPANION", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                    Text("WoW Forever", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 }
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    tabs.forEach { tab ->
-                        val active = selected == tab
-                        Surface(onClick = { selected = tab }, color = if (active) Gold.copy(alpha = .16f) else Panel, shape = RoundedCornerShape(22.dp), border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .65f)) else null) {
-                            Text(tab, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = if (active) Gold else Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(14.dp))
+                Box(Modifier.clip(CircleShape).background(Panel2).padding(10.dp)) { Icon(Icons.Rounded.AutoAwesome, null, tint = Gold) }
             }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                tabs.forEach { tab ->
+                    val active = selected == tab
+                    Surface(onClick = { selected = tab }, color = if (active) Gold.copy(alpha = .16f) else Panel, shape = RoundedCornerShape(22.dp), border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .65f)) else null) {
+                        Text(tab, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = if (active) Gold else Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
             when (selected) {
                 "Fiche" -> ProfileTab()
                 "Armurerie" -> ArmoryTab()
@@ -92,17 +88,16 @@ fun CharacterScreen() {
 private fun ProfileTab() {
     var selectedPage by remember { mutableStateOf("PERSONNAGE") }
     var hd by remember { mutableStateOf(true) }
-    var imageVersion by remember { mutableIntStateOf(0) }
+    var characterScale by remember { mutableFloatStateOf(1f) }
+    var characterOffsetX by remember { mutableFloatStateOf(0f) }
+    var characterOffsetY by remember { mutableFloatStateOf(0f) }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("wow_companion", android.content.Context.MODE_PRIVATE) }
     var apiBaseUrl by remember { mutableStateOf(prefs.getString("api_base_url", DEFAULT_API_BASE_URL).orEmpty().ifBlank { DEFAULT_API_BASE_URL }) }
-    var profile by remember { mutableStateOf(runCatching { prefs.getString("cached_profile", null)?.let(::JSONObject) }.getOrNull()) }
-    var loading by remember { mutableStateOf(profile == null) }
+    var profile by remember { mutableStateOf<JSONObject?>(null) }
+    var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    var characterScale by remember { mutableFloatStateOf(1.35f) }
-    var characterOffsetX by remember { mutableFloatStateOf(0f) }
-    var characterOffsetY by remember { mutableFloatStateOf(0f) }
     val left = listOf("HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "SHIRT", "TABARD", "WRIST")
     val right = listOf("HANDS", "WAIST", "LEGS", "FEET", "FINGER_1", "FINGER_2", "TRINKET_1", "TRINKET_2")
     fun refresh() {
@@ -110,10 +105,7 @@ private fun ProfileTab() {
             loading = true
             error = null
             try {
-                val loaded = CharacterApi.load(apiBaseUrl, "Elonye", "Holylight", "eu", forceRefresh = true)
-                profile = loaded
-                prefs.edit().putString("cached_profile", loaded.toString()).apply()
-                imageVersion++
+                profile = CharacterApi.load(apiBaseUrl, "Elonye", "Holylight", "eu")
             } catch (e: Exception) {
                 error = e.message ?: "Impossible de charger le personnage."
             } finally { loading = false }
@@ -137,75 +129,69 @@ private fun ProfileTab() {
         if (mediaAssets != null) for (i in 0 until mediaAssets.length()) {
             val asset = mediaAssets.optJSONObject(i) ?: continue
             val key = asset.optString("key")
-            if ((hd && key == "main-raw") || (!hd && key == "main")) {
+            if (key == "main-raw" || key == "main") {
                 found = asset.optString("value").takeIf { it.startsWith("http") }
                 if (found != null) break
             }
         }
-        found ?: mediaAssets?.let { assets -> (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }.firstOrNull { it.optString("key") == "main" || it.optString("key") == "main-raw" }?.optString("value")?.takeIf { it.startsWith("http") } }
+        found ?: profile?.optString("image")?.takeIf { it.startsWith("http") }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(Color(0xFF100D0C))) {
-        Row(Modifier.fillMaxWidth().height(62.dp).background(Color(0xFF211E19)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("‹", color = Color(0xFFE9E2D4), fontSize = 36.sp, modifier = Modifier.padding(end = 18.dp))
-            Text("Elonye Holylight", color = Color(0xFFE9E2D4), fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().height(62.dp).background(Color(0xFF382725)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("☰", color = Color.White, fontSize = 25.sp)
+            Text("W", color = Color(0xFFFFC629), fontSize = 34.sp, fontWeight = FontWeight.Black)
+            Icon(Icons.Rounded.Person, null, tint = Color.White, modifier = Modifier.size(26.dp))
+        }
+        Box(Modifier.fillMaxWidth().height(if (apiBaseUrl.isBlank()) 220.dp else 105.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text(p?.optString("name")?.takeIf { it.isNotBlank() } ?: "Elonye Holylight", color = Color(0xFFF4F0E9), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                val level = p?.optInt("level", 33) ?: 33
+                val race = p?.optJSONObject("race")?.optString("name") ?: "Humain"
+                val clazz = p?.optJSONObject("character_class")?.optString("name") ?: "Prêtresse"
+                Text("$level  $race  $clazz - Normal", color = Color.White, fontSize = 15.sp)
+                if (loading) Text("Synchronisation Blizzard…", color = Color(0xFFFFD65A), fontSize = 11.sp)
+                error?.let { Text(it, color = Color(0xFFFF8B80), fontSize = 11.sp, maxLines = 2) }
+                if (apiBaseUrl.isBlank()) {
+                    OutlinedTextField(value = apiBaseUrl, onValueChange = { apiBaseUrl = it }, label = { Text("URL HTTPS du serveur API") }, singleLine = true)
+                    TextButton(onClick = { prefs.edit().putString("api_base_url", apiBaseUrl.trim()).apply(); refresh() }) { Text("Enregistrer le serveur et synchroniser", color = Color(0xFFFFC629)) }
+                }
+                if (profile == null && !loading) TextButton(onClick = { refresh() }) { Text("Réessayer", color = Color(0xFFFFC629)) }
+            }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Color(0xFF211A17)).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            listOf("Mon équipement", "Quêtes", "Talents").forEach { label ->
+            listOf("PERSONNAGE", "COLLECTIONS", "JOUEUR CONTRE JOUEUR").forEach { label ->
                 Column(Modifier.clickable { selectedPage = label }.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(label, color = if (selectedPage == label) Color.White else Color(0xFFFFC629), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Box(Modifier.fillMaxWidth().height(3.dp).background(if (selectedPage == label) Color(0xFFFFC629) else Color.Transparent))
                 }
             }
         }
-        if (selectedPage == "Mon équipement") {
-            Box(Modifier.fillMaxWidth().height(650.dp).background(Brush.verticalGradient(listOf(Color(0xFF211E1A), Color(0xFF171411), Color(0xFF100D0C))))) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                    Column(Modifier.width(72.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = true) }
+        if (selectedPage == "PERSONNAGE") {
+            Box(Modifier.fillMaxWidth().height(520.dp).background(Brush.verticalGradient(listOf(Color(0xFF3B342A), Color(0xFF24211B), Color(0xFF100D0C))))) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = false) }
                     }
-                    Box(Modifier.weight(1f).fillMaxHeight().clipToBounds(), contentAlignment = Alignment.Center) {
-                        if (characterImage != null) AsyncImage(model = ImageRequest.Builder(context).data(characterImage).memoryCacheKey("${characterImage}_$imageVersion").diskCacheKey("${characterImage}_$imageVersion").crossfade(true).build(), contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxSize()
-                            .pointerInput(Unit) {
-                                detectTransformGestures { _, pan, zoom, _ ->
-                                    characterScale = (characterScale * zoom).coerceIn(1f, 4f)
-                                    characterOffsetX += pan.x
-                                    characterOffsetY += pan.y
-                                }
-                            }
-                            .pointerInput(Unit) {
-                                detectTapGestures(onDoubleTap = {
-                                    characterScale = 1.35f
-                                    characterOffsetX = 0f
-                                    characterOffsetY = 0f
-                                })
-                            }
-                            .graphicsLayer {
-                                scaleX = characterScale
-                                scaleY = characterScale
-                                translationX = characterOffsetX
-                                translationY = characterOffsetY
-                            }, contentScale = ContentScale.Fit)
+                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp).graphicsLayer(scaleX = 2.0f, scaleY = 1.65f))
                         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Rounded.Person, null, tint = Color(0xFFD4C2A4), modifier = Modifier.size(205.dp))
                             Text("Aperçu 3D indisponible", color = Color(0xFFBDAE96), fontSize = 10.sp)
                         }
                     }
-                    Column(Modifier.width(72.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        right.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i + 8, itemMap[key], showLabel = true) }
+                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        right.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i + 8, itemMap[key], showLabel = false) }
                     }
                 }
                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    listOf("MAIN_HAND", "OFF_HAND", "RANGED").forEachIndexed { i, key -> val item = itemMap[key]; GearSlot(key.toSlotLabel(), i + 16, item, compact = true, showLabel = true) }
+                    listOf("MAIN_HAND", "OFF_HAND", "RANGED").forEachIndexed { i, key -> val item = itemMap[key]; GearSlot(key.toSlotLabel(), i + 16, item, compact = true, showLabel = false) }
                 }
             }
-            Row(Modifier.fillMaxWidth().background(Color(0xFF1B1512)).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Pincer pour zoomer · Double toucher pour réinitialiser", color = Color(0xFFBDAE96), fontSize = 9.sp)
-                Spacer(Modifier.width(8.dp))
-                Switch(checked = hd, onCheckedChange = { hd = it; imageVersion++ }, enabled = !loading)
-                Spacer(Modifier.width(8.dp))
-                Text("HD", color = if (hd) Color(0xFFFFC629) else Color.White, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().background(Color(0xFF1B1512)).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("HD", color = Color(0xFFFFC629), fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { refresh() }, enabled = !loading) { Text(if (loading) "Chargement…" else "↻ Actualiser", color = Color(0xFFFFC629), fontSize = 12.sp) }
+                Text("Pincer pour zoomer jusqu'à ×10 · Double toucher pour réinitialiser", color = Color(0xFFBDAE96), fontSize = 9.sp)
+                TextButton(onClick = { refresh() }) { Text("↻ Actualiser", color = Color(0xFFFFC629), fontSize = 12.sp) }
             }
         } else {
             Box(Modifier.fillMaxWidth().height(300.dp).padding(20.dp), contentAlignment = Alignment.Center) { Text("Données de cette section à synchroniser.", color = Muted) }
@@ -439,7 +425,7 @@ private fun GearSlot(name: String, index: Int, item: JSONObject? = null, compact
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            Modifier.size(if (compact) 48.dp else 48.dp)
+            Modifier.size(if (compact) 40.dp else 43.dp)
                 .background(Color(0xFF171513))
                 .border(1.5.dp, if (itemName == null) Color(0xFF47413A) else borderColor),
             contentAlignment = Alignment.Center
@@ -447,7 +433,7 @@ private fun GearSlot(name: String, index: Int, item: JSONObject? = null, compact
             if (iconUrl != null) AsyncImage(model = iconUrl, contentDescription = itemName ?: name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Icon(Icons.Rounded.Shield, null, tint = Color(0xFFC5BBA8), modifier = Modifier.size(25.dp))
         }
-        if (showLabel) Text(name, color = Color(0xFFE0D9CD), fontSize = if (compact) 9.sp else 10.sp, maxLines = 1)
+        if (showLabel) Text(name, color = Color(0xFFE0D9CD), fontSize = if (compact) 8.sp else 9.sp, maxLines = 1)
     }
     if (showDetails) {
         ItemTooltipDialog(item = item, slotName = name, onDismiss = { showDetails = false })
