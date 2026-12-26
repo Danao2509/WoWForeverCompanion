@@ -123,12 +123,12 @@ private fun ProfileTab() {
         if (mediaAssets != null) for (i in 0 until mediaAssets.length()) {
             val asset = mediaAssets.optJSONObject(i) ?: continue
             val key = asset.optString("key")
-            if ((hd && (key == "main-raw" || key == "main")) || (!hd && key == "avatar")) {
+            if ((hd && key == "main-raw") || (!hd && key == "main")) {
                 found = asset.optString("value").takeIf { it.startsWith("http") }
                 if (found != null) break
             }
         }
-        found ?: profile?.optString("image")?.takeIf { it.startsWith("http") }
+        found ?: mediaAssets?.let { assets -> (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }.firstOrNull { it.optString("key") == "main" || it.optString("key") == "main-raw" }?.optString("value")?.takeIf { it.startsWith("http") } }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(Color(0xFF100D0C))) {
         Row(Modifier.fillMaxWidth().height(62.dp).background(Color(0xFF382725)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -138,7 +138,7 @@ private fun ProfileTab() {
         }
         Box(Modifier.fillMaxWidth().height(if (apiBaseUrl.isBlank()) 220.dp else if (error != null) 150.dp else 105.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(p?.optString("name")?.takeIf { it.isNotBlank() } ?: if (loading) "Chargement du personnage…" else "Personnage indisponible", color = Color(0xFFF4F0E9), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (loading && p == null) "Chargement…" else "Elonye Holylight", color = Color(0xFFF4F0E9), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                 val level = p?.optInt("level", 0) ?: 0
                 val race = p?.optJSONObject("race")?.optString("name")?.takeIf { it.isNotBlank() } ?: "—"
                 val clazz = p?.optJSONObject("character_class")?.optString("name")?.takeIf { it.isNotBlank() } ?: "—"
@@ -167,7 +167,7 @@ private fun ProfileTab() {
                         left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = false) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp).graphicsLayer(scaleX = 2.0f, scaleY = 1.65f))
+                        if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp).graphicsLayer(scaleX = 2.8f, scaleY = 2.15f))
                         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Rounded.Person, null, tint = Color(0xFFD4C2A4), modifier = Modifier.size(205.dp))
                             Text("Aperçu 3D indisponible", color = Color(0xFFBDAE96), fontSize = 10.sp)
