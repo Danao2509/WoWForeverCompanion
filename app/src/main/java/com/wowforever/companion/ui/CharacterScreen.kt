@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -156,10 +160,10 @@ private fun ProfileTab() {
             }
         }
         if (selectedPage == "PERSONNAGE") {
-            Box(Modifier.fillMaxWidth().height(680.dp).background(Brush.verticalGradient(listOf(Color(0xFF3B342A), Color(0xFF24211B), Color(0xFF100D0C))))) {
+            Box(Modifier.fillMaxWidth().height(620.dp).background(Brush.verticalGradient(listOf(Color(0xFF3B342A), Color(0xFF24211B), Color(0xFF100D0C))))) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 22.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                    Column(Modifier.width(58.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        left.forEachIndexed { i, key -> val item = itemMap[key]; GearSlot(key.toSlotLabel(), i, item?.optString("icon_url"), item?.optString("name")) }
+                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key]) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(570.dp))
@@ -168,8 +172,8 @@ private fun ProfileTab() {
                             Text("Aperçu 3D indisponible", color = Color(0xFFBDAE96), fontSize = 10.sp)
                         }
                     }
-                    Column(Modifier.width(58.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        right.forEachIndexed { i, key -> val item = itemMap[key]; GearSlot(key.toSlotLabel(), i + 8, item?.optString("icon_url"), item?.optString("name")) }
+                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        right.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i + 8, itemMap[key]) }
                     }
                 }
                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
@@ -244,24 +248,117 @@ private fun ProfessionsTab() {
 @Composable private fun SectionTitle(title: String, subtitle: String) { Column { Text(title, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp); Text(subtitle, color = Muted, fontSize = 11.sp) } }
 @Composable private fun DataLine(label: String, value: String) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) } }
 @Composable
-private fun GearSlot(name: String, index: Int, iconUrl: String? = null, itemName: String? = null, compact: Boolean = false) {
+private fun GearSlot(name: String, index: Int, item: JSONObject? = null, compact: Boolean = false) {
     var showDetails by remember { mutableStateOf(false) }
+    val itemName = item?.optString("name")?.takeIf { it.isNotBlank() }
+    val iconUrl = item?.optString("icon_url")?.takeIf { it.startsWith("http") }
     val borderColor = when (index % 5) { 0 -> Color(0xFF78C86A); 1 -> Color(0xFF44413B); 2 -> Color(0xFF78C86A); 3 -> Color(0xFF78C86A); else -> Color(0xFF6AADE8) }
-    Column(Modifier.width(if (compact) 82.dp else 66.dp).clip(RoundedCornerShape(2.dp)).clickable { showDetails = true }.padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(if (compact) 43.dp else 45.dp).background(Color(0xFF171513)).border(1.5.dp, if (itemName.isNullOrBlank()) Color(0xFF47413A) else borderColor), contentAlignment = Alignment.Center) {
-            if (!iconUrl.isNullOrBlank() && iconUrl.startsWith("http")) AsyncImage(model = iconUrl, contentDescription = itemName ?: name, modifier = Modifier.fillMaxSize())
-            else Icon(Icons.Rounded.Shield, null, tint = Color(0xFFC5BBA8), modifier = Modifier.size(28.dp))
+    Column(
+        Modifier.width(if (compact) 72.dp else 62.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .clickable { showDetails = true }
+            .padding(vertical = 1.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier.size(if (compact) 40.dp else 43.dp)
+                .background(Color(0xFF171513))
+                .border(1.5.dp, if (itemName == null) Color(0xFF47413A) else borderColor),
+            contentAlignment = Alignment.Center
+        ) {
+            if (iconUrl != null) AsyncImage(model = iconUrl, contentDescription = itemName ?: name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            else Icon(Icons.Rounded.Shield, null, tint = Color(0xFFC5BBA8), modifier = Modifier.size(25.dp))
         }
-        Text(name, color = Color(0xFFE0D9CD), fontSize = if (compact) 9.sp else 10.sp, maxLines = 1)
+        Text(name, color = Color(0xFFE0D9CD), fontSize = if (compact) 8.sp else 9.sp, maxLines = 1)
     }
     if (showDetails) {
-        AlertDialog(onDismissRequest = { showDetails = false }, containerColor = Color(0xFF211E19),
-            title = { Text(itemName?.takeIf { it.isNotBlank() } ?: name, color = Gold) },
-            text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Emplacement : $name", color = Color.White)
-                Text(if (itemName.isNullOrBlank()) "Aucun objet équipé ou données non disponibles." else "Objet équipé récupéré depuis l’armurerie Blizzard.", color = Muted)
-            } },
-            confirmButton = { TextButton(onClick = { showDetails = false }) { Text("Fermer", color = Gold) } })
+        ItemTooltipDialog(item = item, slotName = name, onDismiss = { showDetails = false })
     }
 }
 
+@Composable
+private fun ItemTooltipDialog(item: JSONObject?, slotName: String, onDismiss: () -> Unit) {
+    val quality = item?.optJSONObject("quality")?.optString("name").orEmpty()
+    val qualityColor = when (item?.optJSONObject("quality")?.optInt("type", -1)) {
+        1 -> Color(0xFF1EFF00)
+        2 -> Color(0xFF0070DD)
+        3 -> Color(0xFFA335EE)
+        4 -> Color(0xFFFF8000)
+        5 -> Color(0xFFE6CC80)
+        else -> Color(0xFFFFFFFF)
+    }
+    val itemName = item?.optString("name")?.takeIf { it.isNotBlank() } ?: slotName
+    val binding = item?.optJSONObject("binding")?.optString("name").orEmpty()
+    val itemClass = item?.optJSONObject("item_class")?.optString("name").orEmpty()
+    val inventoryType = item?.optJSONObject("inventory_type")?.optString("name").orEmpty()
+    val level = item?.optJSONObject("requirements")?.optJSONObject("level")?.optInt("value", 0) ?: 0
+    val durability = item?.optJSONObject("durability")
+    val stats = item?.optJSONArray("stats")
+    val icon = item?.optString("icon_url")?.takeIf { it.startsWith("http") }
+    val sell = item?.optJSONObject("sell_price")
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = true)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(.94f).fillMaxHeight(.78f),
+            color = Color(0xFF171717),
+            shape = RoundedCornerShape(8.dp),
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF39332A))
+        ) {
+            Column(Modifier.fillMaxSize().padding(18.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("DÉTAILS DE L’OBJET", color = Color(0xFFB7A98C), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("✕", color = Gold, fontSize = 22.sp) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(58.dp).border(2.dp, qualityColor).background(Color(0xFF242424)), contentAlignment = Alignment.Center) {
+                        if (icon != null) AsyncImage(model = icon, contentDescription = itemName, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        else Icon(Icons.Rounded.Shield, null, tint = Color.LightGray, modifier = Modifier.size(34.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text(itemName, color = qualityColor, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+                        if (quality.isNotBlank()) Text(quality, color = Color(0xFFBDBDBD), fontSize = 12.sp)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = Color(0xFF393939))
+                Spacer(Modifier.height(12.dp))
+                if (item == null) {
+                    Text("Aucun objet équipé sur cet emplacement.", color = Color.White, fontSize = 14.sp)
+                    Text("Les données seront affichées ici dès qu’elles seront disponibles.", color = Color(0xFFAAAAAA), fontSize = 12.sp)
+                } else {
+                    if (binding.isNotBlank()) Text(binding, color = Color(0xFFE6E6E6), fontSize = 13.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(inventoryType.ifBlank { slotName }, color = Color(0xFFE6E6E6), fontSize = 13.sp)
+                        Text(itemClass, color = Color(0xFFBDBDBD), fontSize = 13.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    if (stats != null) for (i in 0 until stats.length()) {
+                        val stat = stats.optJSONObject(i) ?: continue
+                        val statName = stat.optJSONObject("type")?.optString("name").orEmpty()
+                        val value = stat.optInt("value", 0)
+                        val display = stat.optJSONObject("display")?.optString("display_string").orEmpty()
+                        Text(display.ifBlank { "+$value $statName" }, color = Color(0xFFE6E6E6), fontSize = 14.sp)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    if (durability != null) {
+                        val current = durability.optInt("value", -1)
+                        val maximum = durability.optInt("display", -1)
+                        if (current >= 0 && maximum >= 0) Text("Durabilité $current / $maximum", color = Color(0xFFE0E0E0), fontSize = 13.sp)
+                    }
+                    if (level > 0) Text("Niveau $level requis", color = Color(0xFFE0E0E0), fontSize = 13.sp)
+                    if (sell != null) {
+                        val gold = sell.optInt("gold", 0)
+                        val silver = sell.optInt("silver", 0)
+                        val copper = sell.optInt("copper", 0)
+                        Text("Prix de vente : $gold pièces d’or  $silver argent  $copper cuivre", color = Color(0xFFE0E0E0), fontSize = 13.sp)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("Touchez un autre emplacement pour consulter son objet.", color = Color(0xFF9B9B9B), fontSize = 11.sp)
+            }
+        }
+    }
+}
