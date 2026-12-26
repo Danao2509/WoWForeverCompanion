@@ -49,3 +49,7 @@ La première maquette n'est pas encore un APK fonctionnel connecté à Blizzard 
 5. Dans Android Studio, définir la propriété Gradle `WOW_API_BASE_URL=https://<ton-service>.onrender.com` pour intégrer l'adresse du serveur dans l'APK.
 
 Les secrets Blizzard ne doivent jamais être placés dans l'application Android. L'API Forever peut ne pas exposer tous les sous-endpoints ou médias pour chaque personnage ; l'application affiche uniquement les données effectivement retournées.
+
+
+## Companion tabs
+The Armory, Stats and Professions tabs now request live Forever character data from the configured backend. Missing fields are shown as unavailable rather than fabricated.
