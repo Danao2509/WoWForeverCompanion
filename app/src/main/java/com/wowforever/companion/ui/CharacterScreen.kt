@@ -37,6 +37,7 @@ private val Panel2 = Color(0xFF222A38)
 private val Gold = Color(0xFFD8B56D)
 private val Muted = Color(0xFF9AA5B5)
 private val Purple = Color(0xFF9D8BDB)
+private const val DEFAULT_API_BASE_URL = "https://wow-forever-companion-api.onrender.com"
 
 @Composable
 fun WowTheme(content: @Composable () -> Unit) {
@@ -81,7 +82,7 @@ private fun ProfileTab() {
     var hd by remember { mutableStateOf(true) }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("wow_companion", android.content.Context.MODE_PRIVATE) }
-    var apiBaseUrl by remember { mutableStateOf(prefs.getString("api_base_url", BuildConfig.WOW_API_BASE_URL).orEmpty()) }
+    var apiBaseUrl by remember { mutableStateOf(prefs.getString("api_base_url", DEFAULT_API_BASE_URL).orEmpty().ifBlank { DEFAULT_API_BASE_URL }) }
     var profile by remember { mutableStateOf<JSONObject?>(null) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -122,7 +123,7 @@ private fun ProfileTab() {
                 if (found != null) break
             }
         }
-        found
+        found ?: profile?.optString("image")?.takeIf { it.startsWith("http") }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(Color(0xFF100D0C))) {
         Row(Modifier.fillMaxWidth().height(62.dp).background(Color(0xFF382725)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
