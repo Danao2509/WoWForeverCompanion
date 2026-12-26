@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
@@ -169,8 +170,8 @@ private fun ProfileTab() {
                     Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = false) }
                     }
-                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        if (characterImage != null) AsyncImage(model = ImageRequest.Builder(context).data(characterImage).memoryCacheKey("${characterImage}_$imageVersion").diskCacheKey("${characterImage}_$imageVersion").crossfade(true).build(), contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp), contentScale = ContentScale.Fit)
+                    Box(Modifier.weight(1f).fillMaxHeight().clipToBounds(), contentAlignment = Alignment.Center) {
+                        if (characterImage != null) AsyncImage(model = ImageRequest.Builder(context).data(characterImage).memoryCacheKey("${characterImage}_$imageVersion").diskCacheKey("${characterImage}_$imageVersion").crossfade(true).build(), contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp).graphicsLayer(scaleX = 2.4f, scaleY = 2.4f), contentScale = ContentScale.Fit)
                         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Rounded.Person, null, tint = Color(0xFFD4C2A4), modifier = Modifier.size(205.dp))
                             Text("Aperçu 3D indisponible", color = Color(0xFFBDAE96), fontSize = 10.sp)
