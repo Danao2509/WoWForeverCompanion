@@ -57,22 +57,24 @@ fun CharacterScreen() {
     val tabs = listOf("Fiche", "Armurerie", "Stats", "Métiers")
     Surface(Modifier.fillMaxSize(), color = Night) {
         Column(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("AZEROTH COMPANION", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                    Text("WoW Forever", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            if (selected != "Fiche") {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("AZEROTH COMPANION", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                        Text("WoW Forever", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    }
+                    Box(Modifier.clip(CircleShape).background(Panel2).padding(10.dp)) { Icon(Icons.Rounded.AutoAwesome, null, tint = Gold) }
                 }
-                Box(Modifier.clip(CircleShape).background(Panel2).padding(10.dp)) { Icon(Icons.Rounded.AutoAwesome, null, tint = Gold) }
-            }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                tabs.forEach { tab ->
-                    val active = selected == tab
-                    Surface(onClick = { selected = tab }, color = if (active) Gold.copy(alpha = .16f) else Panel, shape = RoundedCornerShape(22.dp), border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .65f)) else null) {
-                        Text(tab, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = if (active) Gold else Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    tabs.forEach { tab ->
+                        val active = selected == tab
+                        Surface(onClick = { selected = tab }, color = if (active) Gold.copy(alpha = .16f) else Panel, shape = RoundedCornerShape(22.dp), border = if (active) androidx.compose.foundation.BorderStroke(1.dp, Gold.copy(alpha = .65f)) else null) {
+                            Text(tab, Modifier.padding(horizontal = 18.dp, vertical = 10.dp), color = if (active) Gold else Muted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
+                Spacer(Modifier.height(14.dp))
             }
-            Spacer(Modifier.height(14.dp))
             when (selected) {
                 "Fiche" -> ProfileTab()
                 "Armurerie" -> ArmoryTab()
@@ -138,22 +140,6 @@ private fun ProfileTab() {
         Row(Modifier.fillMaxWidth().height(62.dp).background(Color(0xFF211E19)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("‹", color = Color(0xFFE9E2D4), fontSize = 36.sp, modifier = Modifier.padding(end = 18.dp))
             Text("Elonye Holylight", color = Color(0xFFE9E2D4), fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
-        }
-        Box(Modifier.fillMaxWidth().height(if (apiBaseUrl.isBlank()) 220.dp else if (error != null) 150.dp else 105.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(if (loading && p == null) "Chargement…" else "Elonye Holylight", color = Color(0xFFF4F0E9), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                val level = p?.optInt("level", 0) ?: 0
-                val race = p?.optJSONObject("race")?.optString("name")?.takeIf { it.isNotBlank() } ?: "—"
-                val clazz = p?.optJSONObject("character_class")?.optString("name")?.takeIf { it.isNotBlank() } ?: "—"
-                Text("${if (level > 0) level else "—"}  $race  $clazz", color = Color.White, fontSize = 15.sp)
-                if (loading) Text("Synchronisation Blizzard…", color = Color(0xFFFFD65A), fontSize = 11.sp)
-                error?.let { Text("Synchronisation impossible : $it", color = Color(0xFFFF8B80), fontSize = 12.sp, maxLines = 3) }
-                if (apiBaseUrl.isBlank()) {
-                    OutlinedTextField(value = apiBaseUrl, onValueChange = { apiBaseUrl = it }, label = { Text("URL HTTPS du serveur API") }, singleLine = true)
-                    TextButton(onClick = { prefs.edit().putString("api_base_url", apiBaseUrl.trim()).apply(); refresh() }) { Text("Enregistrer le serveur et synchroniser", color = Color(0xFFFFC629)) }
-                }
-                if (profile == null && !loading) TextButton(onClick = { refresh() }) { Text("Réessayer", color = Color(0xFFFFC629)) }
-            }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Color(0xFF211A17)).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             listOf("Mon équipement", "Quêtes", "Talents").forEach { label ->
