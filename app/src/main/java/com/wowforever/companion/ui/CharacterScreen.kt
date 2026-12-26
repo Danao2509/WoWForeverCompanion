@@ -7,6 +7,9 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -93,10 +96,13 @@ private fun ProfileTab() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("wow_companion", android.content.Context.MODE_PRIVATE) }
     var apiBaseUrl by remember { mutableStateOf(prefs.getString("api_base_url", DEFAULT_API_BASE_URL).orEmpty().ifBlank { DEFAULT_API_BASE_URL }) }
-    var profile by remember { mutableStateOf<JSONObject?>(null) }
-    var loading by remember { mutableStateOf(false) }
+    var profile by remember { mutableStateOf(runCatching { prefs.getString("cached_profile", null)?.let(::JSONObject) }.getOrNull()) }
+    var loading by remember { mutableStateOf(profile == null) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    var characterScale by remember { mutableFloatStateOf(1.35f) }
+    var characterOffsetX by remember { mutableFloatStateOf(0f) }
+    var characterOffsetY by remember { mutableFloatStateOf(0f) }
     val left = listOf("HEAD", "NECK", "SHOULDER", "BACK", "CHEST", "SHIRT", "TABARD", "WRIST")
     val right = listOf("HANDS", "WAIST", "LEGS", "FEET", "FINGER_1", "FINGER_2", "TRINKET_1", "TRINKET_2")
     fun refresh() {
@@ -104,7 +110,9 @@ private fun ProfileTab() {
             loading = true
             error = null
             try {
-                profile = CharacterApi.load(apiBaseUrl, "Elonye", "Holylight", "eu", forceRefresh = true)
+                val loaded = CharacterApi.load(apiBaseUrl, "Elonye", "Holylight", "eu", forceRefresh = true)
+                profile = loaded
+                prefs.edit().putString("cached_profile", loaded.toString()).apply()
                 imageVersion++
             } catch (e: Exception) {
                 error = e.message ?: "Impossible de charger le personnage."
@@ -156,7 +164,27 @@ private fun ProfileTab() {
                         left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = true) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight().clipToBounds(), contentAlignment = Alignment.Center) {
-                        if (characterImage != null) AsyncImage(model = ImageRequest.Builder(context).data(characterImage).memoryCacheKey("${characterImage}_$imageVersion").diskCacheKey("${characterImage}_$imageVersion").crossfade(true).build(), contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        if (characterImage != null) AsyncImage(model = ImageRequest.Builder(context).data(characterImage).memoryCacheKey("${characterImage}_$imageVersion").diskCacheKey("${characterImage}_$imageVersion").crossfade(true).build(), contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxSize()
+                            .pointerInput(Unit) {
+                                detectTransformGestures { _, pan, zoom, _ ->
+                                    characterScale = (characterScale * zoom).coerceIn(1f, 4f)
+                                    characterOffsetX += pan.x
+                                    characterOffsetY += pan.y
+                                }
+                            }
+                            .pointerInput(Unit) {
+                                detectTapGestures(onDoubleTap = {
+                                    characterScale = 1.35f
+                                    characterOffsetX = 0f
+                                    characterOffsetY = 0f
+                                })
+                            }
+                            .graphicsLayer {
+                                scaleX = characterScale
+                                scaleY = characterScale
+                                translationX = characterOffsetX
+                                translationY = characterOffsetY
+                            }, contentScale = ContentScale.Fit)
                         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Rounded.Person, null, tint = Color(0xFFD4C2A4), modifier = Modifier.size(205.dp))
                             Text("Aperçu 3D indisponible", color = Color(0xFFBDAE96), fontSize = 10.sp)
@@ -171,7 +199,7 @@ private fun ProfileTab() {
                 }
             }
             Row(Modifier.fillMaxWidth().background(Color(0xFF1B1512)).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("SD", color = if (!hd) Color(0xFFFFC629) else Color.White, fontWeight = FontWeight.Bold)
+                Text("Pincer pour zoomer · Double toucher pour réinitialiser", color = Color(0xFFBDAE96), fontSize = 9.sp)
                 Spacer(Modifier.width(8.dp))
                 Switch(checked = hd, onCheckedChange = { hd = it; imageVersion++ }, enabled = !loading)
                 Spacer(Modifier.width(8.dp))
