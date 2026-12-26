@@ -70,38 +70,49 @@ fun CharacterScreen() {
 
 @Composable
 private fun ProfileTab() {
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Box(Modifier.fillMaxWidth().height(205.dp).clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(Color(0xFF343047), Color(0xFF191D2A), Color(0xFF11151D))))) {
-            Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
-                Text("PERSONNAGE EU · FOREVER", color = Gold, fontSize = 10.sp, letterSpacing = 1.6.sp, fontWeight = FontWeight.Bold)
-                Text("Elonye Holylight", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Prêtre  ·  Niveau 33", color = Color(0xFFD7D2E8), fontSize = 14.sp)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Tag("EU")
-                    Tag("WoW Forever")
-                    Tag("Niveau 33")
+    var subTab by remember { mutableStateOf("Mon équipement") }
+    val left = listOf("Tête", "Cou", "Épaules", "Dos", "Torse", "Chemise", "Tabard", "Poignets")
+    val right = listOf("Mains", "Taille", "Jambes", "Pieds", "1er anneau", "2e anneau", "1er bijou", "2e bijou")
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(Color(0xFF100F0D))) {
+        Column(Modifier.fillMaxWidth().background(Color(0xFF1D1B17)).padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Text("Elonye Holylight", color = Color(0xFFF0E6D0), fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Prêtre · Niveau 33 · EU · WoW Forever", color = Muted, fontSize = 12.sp)
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            listOf("Mon équipement", "Quêtes", "Talents").forEach { label ->
+                val active = subTab == label
+                Surface(onClick = { subTab = label }, color = if (active) Color(0xFF29251D) else Color.Transparent,
+                    shape = RoundedCornerShape(28.dp), border = androidx.compose.foundation.BorderStroke(1.dp, if (active) Gold else Color(0xFF49443B))) {
+                    Text(label, Modifier.padding(horizontal = 19.dp, vertical = 12.dp), color = if (active) Gold else Color(0xFFBDB6A9), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Box(Modifier.align(Alignment.TopEnd).padding(17.dp).size(74.dp).clip(CircleShape).background(Color(0xFFB79BD9).copy(alpha=.13f)).border(1.dp, Purple.copy(alpha=.65f), CircleShape), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Person, null, tint = Purple, modifier = Modifier.size(43.dp))
+        }
+        when (subTab) {
+            "Mon équipement" -> {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Top) {
+                    Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(7.dp)) { left.forEachIndexed { i, name -> GearSlot(name, i) } }
+                    Box(Modifier.weight(1.35f).height(680.dp).padding(top = 25.dp).clip(RoundedCornerShape(80.dp)).background(Brush.verticalGradient(listOf(Color(0xFF29251E), Color(0xFF151411), Color(0xFF0D0C0B)))), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Rounded.Person, null, tint = Color(0xFFB9A58A), modifier = Modifier.size(145.dp))
+                            Text("Elonye", color = Color(0xFFD8C7A7), fontSize = 12.sp)
+                            Text("Modèle 3D à charger", color = Muted, fontSize = 9.sp)
+                        }
+                    }
+                    Column(Modifier.weight(0.82f), verticalArrangement = Arrangement.spacedBy(7.dp)) { right.forEachIndexed { i, name -> GearSlot(name, i + 8) } }
+                }
+                Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.Center) {
+                    listOf("Main droite", "Main gauche", "À distance").forEachIndexed { i, name -> GearSlot(name, i + 16, compact = true) }
+                }
+            }
+            "Quêtes" -> Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                SectionTitle("QUÊTES", "Progression du personnage")
+                Text("Les quêtes seront affichées ici après synchronisation du profil Blizzard.", color = Muted, modifier = Modifier.padding(top = 12.dp))
+            }
+            else -> Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                SectionTitle("TALENTS", "Spécialisations et arbre de talents")
+                Text("Les talents seront affichés ici après synchronisation du profil Blizzard.", color = Muted, modifier = Modifier.padding(top = 12.dp))
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            InfoTile("CLASSE", "Prêtre", "Sacré / Ombre / Discipline", Modifier.weight(1f))
-            InfoTile("NIVEAU", "33", "Progression à récupérer", Modifier.weight(1f))
-        }
-        SectionTitle("APERÇU DU PERSONNAGE", "Les données de jeu se chargeront depuis Blizzard")
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel).padding(15.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
-            DataLine("Race", "À récupérer")
-            DataLine("Faction", "À récupérer")
-            DataLine("Règles", "À récupérer")
-            DataLine("Guilde", "À récupérer")
-            DataLine("Dernière déconnexion", "À récupérer")
-            DataLine("Niveau d’objet moyen", "À récupérer")
-        }
-        Text("APERÇU DE CONCEPTION · les champs inconnus ne sont pas inventés", color = Muted, fontSize = 10.sp, letterSpacing = 1.sp)
-        Spacer(Modifier.height(10.dp))
     }
 }
 
@@ -150,4 +161,24 @@ private fun ProfessionsTab() {
 @Composable private fun InfoTile(label: String, value: String, detail: String, modifier: Modifier = Modifier) { Column(modifier.clip(RoundedCornerShape(16.dp)).background(Panel).padding(14.dp)) { Text(label, color = Muted, fontSize = 9.sp, letterSpacing = 1.sp); Text(value, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold); Text(detail, color = Muted, fontSize = 10.sp) } }
 @Composable private fun SectionTitle(title: String, subtitle: String) { Column { Text(title, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp); Text(subtitle, color = Muted, fontSize = 11.sp) } }
 @Composable private fun DataLine(label: String, value: String) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) } }
-@Composable private fun GearSlot(name: String) { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Panel).padding(8.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(35.dp).clip(RoundedCornerShape(8.dp)).background(Panel2).border(1.dp, Gold.copy(alpha=.2f), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.Shield, null, tint = Gold.copy(alpha=.7f), modifier = Modifier.size(18.dp)) }; Spacer(Modifier.width(8.dp)); Column { Text(name, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold); Text("Vide · à charger", color = Muted, fontSize = 9.sp) } } }
+@Composable
+private fun GearSlot(name: String, index: Int, compact: Boolean = false) {
+    var showDetails by remember { mutableStateOf(false) }
+    val borderColor = when (index % 5) { 0 -> Color(0xFF78C86A); 1 -> Color(0xFF44413B); 2 -> Color(0xFF78C86A); 3 -> Color(0xFF78C86A); else -> Color(0xFF6AADE8) }
+    Column(Modifier.width(if (compact) 82.dp else 66.dp).clip(RoundedCornerShape(9.dp)).clickable { showDetails = true }.padding(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(if (compact) 43.dp else 45.dp).clip(RoundedCornerShape(9.dp)).background(Color(0xFF24211C)).border(2.dp, borderColor, RoundedCornerShape(9.dp)), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Shield, null, tint = Color(0xFFC5BBA8), modifier = Modifier.size(28.dp))
+        }
+        Text(name, color = Color(0xFFE0D9CD), fontSize = if (compact) 9.sp else 10.sp, maxLines = 1)
+    }
+    if (showDetails) {
+        AlertDialog(onDismissRequest = { showDetails = false }, containerColor = Color(0xFF211E19),
+            title = { Text(name, color = Gold) },
+            text = { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Emplacement : $name", color = Color.White)
+                Text("Objet : données à récupérer depuis l’armurerie WoW Forever.", color = Muted)
+                Text("Niveau d’objet : —", color = Muted)
+            } },
+            confirmButton = { TextButton(onClick = { showDetails = false }) { Text("Fermer", color = Gold) } })
+    }
+}
