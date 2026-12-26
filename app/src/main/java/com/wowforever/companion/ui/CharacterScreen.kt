@@ -136,15 +136,15 @@ private fun ProfileTab() {
             Text("W", color = Color(0xFFFFC629), fontSize = 34.sp, fontWeight = FontWeight.Black)
             Icon(Icons.Rounded.Person, null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
-        Box(Modifier.fillMaxWidth().height(if (apiBaseUrl.isBlank()) 220.dp else 105.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
+        Box(Modifier.fillMaxWidth().height(if (apiBaseUrl.isBlank()) 220.dp else if (error != null) 150.dp else 105.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(p?.optString("name")?.takeIf { it.isNotBlank() } ?: "Elonye Holylight", color = Color(0xFFF4F0E9), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-                val level = p?.optInt("level", 33) ?: 33
-                val race = p?.optJSONObject("race")?.optString("name") ?: "Humain"
-                val clazz = p?.optJSONObject("character_class")?.optString("name") ?: "Prêtresse"
-                Text("$level  $race  $clazz - Normal", color = Color.White, fontSize = 15.sp)
+                Text(p?.optString("name")?.takeIf { it.isNotBlank() } ?: if (loading) "Chargement du personnage…" else "Personnage indisponible", color = Color(0xFFF4F0E9), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                val level = p?.optInt("level", 0) ?: 0
+                val race = p?.optJSONObject("race")?.optString("name")?.takeIf { it.isNotBlank() } ?: "—"
+                val clazz = p?.optJSONObject("character_class")?.optString("name")?.takeIf { it.isNotBlank() } ?: "—"
+                Text("${if (level > 0) level else "—"}  $race  $clazz", color = Color.White, fontSize = 15.sp)
                 if (loading) Text("Synchronisation Blizzard…", color = Color(0xFFFFD65A), fontSize = 11.sp)
-                error?.let { Text(it, color = Color(0xFFFF8B80), fontSize = 11.sp, maxLines = 2) }
+                error?.let { Text("Synchronisation impossible : $it", color = Color(0xFFFF8B80), fontSize = 12.sp, maxLines = 3) }
                 if (apiBaseUrl.isBlank()) {
                     OutlinedTextField(value = apiBaseUrl, onValueChange = { apiBaseUrl = it }, label = { Text("URL HTTPS du serveur API") }, singleLine = true)
                     TextButton(onClick = { prefs.edit().putString("api_base_url", apiBaseUrl.trim()).apply(); refresh() }) { Text("Enregistrer le serveur et synchroniser", color = Color(0xFFFFC629)) }

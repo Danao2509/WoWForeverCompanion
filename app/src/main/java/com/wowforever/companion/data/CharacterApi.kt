@@ -10,7 +10,9 @@ import java.util.concurrent.TimeUnit
 
 object CharacterApi {
     private val client = OkHttpClient.Builder()
-        .callTimeout(35, TimeUnit.SECONDS)
+        .connectTimeout(25, TimeUnit.SECONDS)
+        .readTimeout(100, TimeUnit.SECONDS)
+        .callTimeout(120, TimeUnit.SECONDS)
         .build()
 
     suspend fun load(baseUrl: String, first: String, surname: String, region: String = "eu"): JSONObject =
