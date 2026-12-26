@@ -204,42 +204,202 @@ private fun String.toSlotLabel(): String = when (this) {
 
 @Composable
 private fun ArmoryTab() {
-    val left = listOf("Tête", "Cou", "Épaules", "Dos", "Torse", "Chemise", "Tabard", "Poignets")
-    val right = listOf("Mains", "Taille", "Jambes", "Pieds", "Doigt 1", "Doigt 2", "Bijou 1", "Bijou 2", "Main droite", "Main gauche", "À distance")
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("ARMURERIE", "19 emplacements · équipement à synchroniser")
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { left.forEachIndexed { i, name -> GearSlot(name, i) } }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) { right.forEachIndexed { i, name -> GearSlot(name, i + 8) } }
+    val context = LocalContext.current
+    var profile by remember { mutableStateOf<JSONObject?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val prefs = remember { context.getSharedPreferences("wow_companion", android.content.Context.MODE_PRIVATE) }
+    val apiUrl = prefs.getString("api_base_url", DEFAULT_API_BASE_URL).orEmpty().ifBlank { DEFAULT_API_BASE_URL }
+    fun load() {
+        scope.launch {
+            loading = true; error = null
+            try { profile = CharacterApi.load(apiUrl, "Elonye", "Holylight", "eu") }
+            catch (e: Exception) { error = e.message ?: "Erreur de synchronisation" }
+            finally { loading = false }
         }
-        Surface(color = Panel, shape = RoundedCornerShape(16.dp)) {
-            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                Text("APERÇU DU PERSONNAGE", color = Gold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                Text("Le rendu 3D officiel sera affiché ici lorsque l’API character-media aura répondu.", color = Muted, fontSize = 12.sp)
+    }
+    LaunchedEffect(Unit) { load() }
+    val items = profile?.optJSONObject("equipment")?.optJSONArray("equipped_items")
+    val itemMap = remember(items) {
+        buildMap<String, JSONObject> {
+            if (items != null) for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                put(item.optJSONObject("slot")?.optString("type").orEmpty(), item)
             }
         }
-        Spacer(Modifier.height(12.dp))
+    }
+    val slots = listOf(
+        "HEAD" to "Tête", "NECK" to "Cou", "SHOULDER" to "Épaules", "BACK" to "Dos",
+        "CHEST" to "Torse", "SHIRT" to "Chemise", "TABARD" to "Tabard", "WRIST" to "Poignets",
+        "HANDS" to "Mains", "WAIST" to "Taille", "LEGS" to "Jambes", "FEET" to "Pieds",
+        "FINGER_1" to "1er anneau", "FINGER_2" to "2e anneau", "TRINKET_1" to "1er bijou",
+        "TRINKET_2" to "2e bijou", "MAIN_HAND" to "Main droite", "OFF_HAND" to "Main gauche", "RANGED" to "À distance"
+    )
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                SectionTitle("ARMURERIE", "Elonye Holylight · 19 emplacements")
+                Text("${itemMap.size} objets équipés", color = Muted, fontSize = 11.sp)
+            }
+            TextButton(onClick = { load() }, enabled = !loading) { Text(if (loading) "…" else "↻ Actualiser", color = Gold) }
+        }
+        if (error != null) Text(error!!, color = Color(0xFFFF8B80), fontSize = 12.sp)
+        if (loading && profile == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+        // Répartition en deux colonnes, avec un espacement compact pour se rapprocher de l'armurerie Blizzard.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                slots.take(8).forEachIndexed { index, pair -> GearSlot(pair.second, index, itemMap[pair.first]) }
+                slots.drop(16).forEachIndexed { index, pair -> GearSlot(pair.second, index + 16, itemMap[pair.first]) }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                slots.subList(8, 16).forEachIndexed { index, pair -> GearSlot(pair.second, index + 8, itemMap[pair.first]) }
+            }
+        }
+        if (!loading && profile != null && itemMap.isEmpty()) Text("Aucun équipement n'a été retourné par Blizzard.", color = Muted, fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun StatsTab() {
-    Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("STATISTIQUES", "Données détaillées issues du profil Blizzard")
-        listOf("Force", "Agilité", "Endurance", "Intelligence", "Esprit", "Vie", "Mana", "Dégâts des sorts", "Critique", "Hâte").forEach { label ->
-            Surface(color = Panel, shape = RoundedCornerShape(13.dp)) { Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) { Text(label, color = Color.White, modifier = Modifier.weight(1f)); Text("À récupérer", color = Muted, fontSize = 12.sp) } }
+    val context = LocalContext.current
+    var data by remember { mutableStateOf<JSONObject?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val prefs = remember { context.getSharedPreferences("wow_companion", android.content.Context.MODE_PRIVATE) }
+    val apiUrl = prefs.getString("api_base_url", DEFAULT_API_BASE_URL).orEmpty().ifBlank { DEFAULT_API_BASE_URL }
+    fun load() {
+        scope.launch {
+            loading = true; error = null
+            try { data = CharacterApi.load(apiUrl, "Elonye", "Holylight", "eu") }
+            catch (e: Exception) { error = e.message ?: "Erreur de synchronisation" }
+            finally { loading = false }
         }
+    }
+    LaunchedEffect(Unit) { load() }
+    val profile = data?.optJSONObject("profile")
+    val stats = profile?.optJSONObject("stats")
+    val groups = listOf(
+        "Attributs" to listOf("strength" to "Force", "agility" to "Agilité", "stamina" to "Endurance", "intellect" to "Intelligence", "spirit" to "Esprit"),
+        "Ressources" to listOf("health" to "Points de vie", "power" to "Mana / énergie")
+    )
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { SectionTitle("STATISTIQUES", "Caractéristiques du personnage"); Text("Niveau ${profile?.optInt("level", 0)?.takeIf { it > 0 } ?: "—"}", color = Muted, fontSize = 11.sp) }
+            TextButton(onClick = { load() }, enabled = !loading) { Text("↻ Actualiser", color = Gold) }
+        }
+        if (loading && data == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+        error?.let { Text(it, color = Color(0xFFFF8B80), fontSize = 12.sp) }
+        groups.forEach { (title, fields) ->
+            Text(title.uppercase(), color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            fields.forEach { (key, label) ->
+                val node = stats?.optJSONObject(key)
+                val value = when {
+                    node != null && node.has("effective") -> node.optInt("effective").toString()
+                    node != null && node.has("value") -> node.optInt("value").toString()
+                    stats?.has(key) == true -> stats.opt(key).toString()
+                    else -> "—"
+                }
+                Surface(color = Panel, shape = RoundedCornerShape(12.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, color = Color.White, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                        Text(value, color = if (value == "—") Muted else Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+        if (stats == null && !loading) Text("Blizzard n'a pas fourni le bloc de caractéristiques pour ce personnage. Les champs restent vides plutôt que d'afficher des valeurs inventées.", color = Muted, fontSize = 12.sp)
+        val achievementStats = data?.optJSONObject("statistics")
+        if (achievementStats != null) Text("Statistiques de hauts faits reçues également.", color = Muted, fontSize = 11.sp)
     }
 }
 
 @Composable
 private fun ProfessionsTab() {
-    Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionTitle("MÉTIERS & SPÉCIALISATIONS", "Compétences, recettes et talents")
-        listOf("Métier principal 1", "Métier principal 2", "Cuisine", "Pêche", "Premiers soins").forEach { label ->
-            Surface(color = Panel, shape = RoundedCornerShape(14.dp)) { Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Rounded.Work, null, tint = Gold); Spacer(Modifier.width(12.dp)); Column { Text(label, color = Color.White, fontWeight = FontWeight.SemiBold); Text("Données à synchroniser", color = Muted, fontSize = 11.sp) } } }
+    val context = LocalContext.current
+    var data by remember { mutableStateOf<JSONObject?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val prefs = remember { context.getSharedPreferences("wow_companion", android.content.Context.MODE_PRIVATE) }
+    val apiUrl = prefs.getString("api_base_url", DEFAULT_API_BASE_URL).orEmpty().ifBlank { DEFAULT_API_BASE_URL }
+    fun load() {
+        scope.launch {
+            loading = true; error = null
+            try { data = CharacterApi.load(apiUrl, "Elonye", "Holylight", "eu") }
+            catch (e: Exception) { error = e.message ?: "Erreur de synchronisation" }
+            finally { loading = false }
         }
-        Surface(color = Panel, shape = RoundedCornerShape(14.dp)) { Column(Modifier.padding(15.dp)) { Text("TALENTS", color = Gold, fontWeight = FontWeight.Bold); Text("Arbre de talents et spécialisation active à récupérer.", color = Muted, fontSize = 12.sp) } }
+    }
+    LaunchedEffect(Unit) { load() }
+    val professions = data?.optJSONObject("professions")
+    val specs = data?.optJSONObject("specializations")
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { SectionTitle("MÉTIERS & TALENTS", "Professions et spécialisations Blizzard") }
+            TextButton(onClick = { load() }, enabled = !loading) { Text("↻ Actualiser", color = Gold) }
+        }
+        if (loading && data == null) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+        error?.let { Text(it, color = Color(0xFFFF8B80), fontSize = 12.sp) }
+        val professionGroups = professions?.optJSONArray("primaries")
+        if (professionGroups != null && professionGroups.length() > 0) {
+            Text("MÉTIERS PRINCIPAUX", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            for (i in 0 until professionGroups.length()) {
+                val profession = professionGroups.optJSONObject(i) ?: continue
+                ProfessionCard(profession)
+            }
+        }
+        val secondary = professions?.optJSONArray("secondaries")
+        if (secondary != null && secondary.length() > 0) {
+            Text("MÉTIERS SECONDAIRES", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            for (i in 0 until secondary.length()) {
+                val profession = secondary.optJSONObject(i) ?: continue
+                ProfessionCard(profession)
+            }
+        }
+        val specArray = specs?.optJSONArray("specializations")
+        if (specArray != null && specArray.length() > 0) {
+            Text("SPÉCIALISATIONS & TALENTS", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            for (i in 0 until specArray.length()) {
+                val spec = specArray.optJSONObject(i) ?: continue
+                val specName = spec.optJSONObject("specialization")?.optString("name")
+                    ?: spec.optString("name", "Spécialisation")
+                Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(specName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        val selected = spec.optBoolean("active", false)
+                        if (selected) Text("Spécialisation active", color = Gold, fontSize = 11.sp)
+                        val talents = spec.optJSONArray("talents")
+                        if (talents != null) Text("${talents.length()} talents retournés par l'API", color = Muted, fontSize = 11.sp)
+                    }
+                }
+            }
+        }
+        if ((professionGroups == null || professionGroups.length() == 0) && (secondary == null || secondary.length() == 0) && (specArray == null || specArray.length() == 0) && !loading) {
+            Text("Aucun métier ou arbre de talents n'a été retourné par l'API pour ce personnage.", color = Muted, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun ProfessionCard(profession: JSONObject) {
+    val name = profession.optJSONObject("profession")?.optString("name")
+        ?: profession.optString("name", "Métier")
+    val rank = profession.optJSONObject("skill")?.optInt("value", -1)
+            ?: profession.optInt("rank", -1)
+    val max = profession.optJSONObject("skill")?.optInt("max", -1)
+            ?: profession.optInt("max", -1)
+    Surface(color = Panel, shape = RoundedCornerShape(14.dp)) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Work, null, tint = Gold)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                if (rank >= 0) Text(if (max >= 0) "$rank / $max" else "Niveau $rank", color = Gold, fontSize = 12.sp)
+                else Text("Niveau non communiqué", color = Muted, fontSize = 11.sp)
+            }
+        }
     }
 }
 
