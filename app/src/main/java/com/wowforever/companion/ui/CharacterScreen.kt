@@ -173,7 +173,21 @@ private fun ProfileTab() {
                         left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = false) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp).graphicsLayer(scaleX = 2.0f, scaleY = 1.65f))
+                        if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp)
+                                .pointerInput(Unit) { detectTransformGestures { _, pan, zoom, _ ->
+                                    characterScale = (characterScale * zoom).coerceIn(1f, 10f)
+                                    characterOffsetX += pan.x
+                                    characterOffsetY += pan.y
+                                } }
+                                .pointerInput(Unit) { detectTapGestures(onDoubleTap = {
+                                    characterScale = 1f; characterOffsetX = 0f; characterOffsetY = 0f
+                                }) }
+                                .graphicsLayer {
+                                    scaleX = characterScale
+                                    scaleY = characterScale
+                                    translationX = characterOffsetX
+                                    translationY = characterOffsetY
+                                })
                         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Rounded.Person, null, tint = Color(0xFFD4C2A4), modifier = Modifier.size(205.dp))
                             Text("Aperçu 3D indisponible", color = Color(0xFFBDAE96), fontSize = 10.sp)
