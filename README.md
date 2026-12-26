@@ -38,3 +38,14 @@ Ouvrir le dossier dans Android Studio (JDK 17, Android SDK 35), synchroniser Gra
 5. Tester avec Elonye Holylight puis valider les données exactes.
 
 La première maquette n'est pas encore un APK fonctionnel connecté à Blizzard : l'URL du backend et les identifiants API doivent être configurés avant l'intégration live.
+
+
+## Déployer l'API Blizzard Forever
+
+1. Créer une application API sur le portail développeur Blizzard et récupérer son Client ID et son Client Secret.
+2. Déployer ce dépôt sur Render en utilisant le fichier `render.yaml` à la racine.
+3. Renseigner `BLIZZARD_CLIENT_ID` et `BLIZZARD_CLIENT_SECRET` dans les variables d'environnement du service Render.
+4. Vérifier `https://<ton-service>.onrender.com/health`.
+5. Dans Android Studio, définir la propriété Gradle `WOW_API_BASE_URL=https://<ton-service>.onrender.com` pour intégrer l'adresse du serveur dans l'APK.
+
+Les secrets Blizzard ne doivent jamais être placés dans l'application Android. L'API Forever peut ne pas exposer tous les sous-endpoints ou médias pour chaque personnage ; l'application affiche uniquement les données effectivement retournées.

@@ -24,7 +24,7 @@ object CharacterApi {
                 val body = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
                     val message = runCatching { JSONObject(body).optString("error") }.getOrNull()
-                    throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "Erreur API HTTP \${response.code}")
+                    throw IllegalStateException(message?.takeIf { it.isNotBlank() } ?: "Erreur API HTTP ${response.code}")
                 }
                 JSONObject(body)
             }
