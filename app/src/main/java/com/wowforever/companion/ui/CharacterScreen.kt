@@ -135,10 +135,9 @@ private fun ProfileTab() {
         found ?: mediaAssets?.let { assets -> (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }.firstOrNull { it.optString("key") == "main" || it.optString("key") == "main-raw" }?.optString("value")?.takeIf { it.startsWith("http") } }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).background(Color(0xFF100D0C))) {
-        Row(Modifier.fillMaxWidth().height(62.dp).background(Color(0xFF382725)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("☰", color = Color.White, fontSize = 25.sp)
-            Text("W", color = Color(0xFFFFC629), fontSize = 34.sp, fontWeight = FontWeight.Black)
-            Icon(Icons.Rounded.Person, null, tint = Color.White, modifier = Modifier.size(26.dp))
+        Row(Modifier.fillMaxWidth().height(62.dp).background(Color(0xFF211E19)).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("‹", color = Color(0xFFE9E2D4), fontSize = 36.sp, modifier = Modifier.padding(end = 18.dp))
+            Text("Elonye Holylight", color = Color(0xFFE9E2D4), fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
         }
         Box(Modifier.fillMaxWidth().height(if (apiBaseUrl.isBlank()) 220.dp else if (error != null) 150.dp else 105.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -157,32 +156,32 @@ private fun ProfileTab() {
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).background(Color(0xFF211A17)).padding(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            listOf("PERSONNAGE", "COLLECTIONS", "JOUEUR CONTRE JOUEUR").forEach { label ->
+            listOf("Mon équipement", "Quêtes", "Talents").forEach { label ->
                 Column(Modifier.clickable { selectedPage = label }.padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(label, color = if (selectedPage == label) Color.White else Color(0xFFFFC629), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Box(Modifier.fillMaxWidth().height(3.dp).background(if (selectedPage == label) Color(0xFFFFC629) else Color.Transparent))
                 }
             }
         }
-        if (selectedPage == "PERSONNAGE") {
-            Box(Modifier.fillMaxWidth().height(520.dp).background(Brush.verticalGradient(listOf(Color(0xFF3B342A), Color(0xFF24211B), Color(0xFF100D0C))))) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = false) }
+        if (selectedPage == "Mon équipement") {
+            Box(Modifier.fillMaxWidth().height(650.dp).background(Brush.verticalGradient(listOf(Color(0xFF211E1A), Color(0xFF171411), Color(0xFF100D0C))))) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                    Column(Modifier.width(72.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = true) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight().clipToBounds(), contentAlignment = Alignment.Center) {
-                        if (characterImage != null) AsyncImage(model = ImageRequest.Builder(context).data(characterImage).memoryCacheKey("${characterImage}_$imageVersion").diskCacheKey("${characterImage}_$imageVersion").crossfade(true).build(), contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp).graphicsLayer(scaleX = 2.4f, scaleY = 2.4f), contentScale = ContentScale.Fit)
+                        if (characterImage != null) AsyncImage(model = ImageRequest.Builder(context).data(characterImage).memoryCacheKey("${characterImage}_$imageVersion").diskCacheKey("${characterImage}_$imageVersion").crossfade(true).build(), contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Rounded.Person, null, tint = Color(0xFFD4C2A4), modifier = Modifier.size(205.dp))
                             Text("Aperçu 3D indisponible", color = Color(0xFFBDAE96), fontSize = 10.sp)
                         }
                     }
-                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        right.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i + 8, itemMap[key], showLabel = false) }
+                    Column(Modifier.width(72.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        right.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i + 8, itemMap[key], showLabel = true) }
                     }
                 }
                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    listOf("MAIN_HAND", "OFF_HAND", "RANGED").forEachIndexed { i, key -> val item = itemMap[key]; GearSlot(key.toSlotLabel(), i + 16, item, compact = true, showLabel = false) }
+                    listOf("MAIN_HAND", "OFF_HAND", "RANGED").forEachIndexed { i, key -> val item = itemMap[key]; GearSlot(key.toSlotLabel(), i + 16, item, compact = true, showLabel = true) }
                 }
             }
             Row(Modifier.fillMaxWidth().background(Color(0xFF1B1512)).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -426,7 +425,7 @@ private fun GearSlot(name: String, index: Int, item: JSONObject? = null, compact
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            Modifier.size(if (compact) 40.dp else 43.dp)
+            Modifier.size(if (compact) 48.dp else 48.dp)
                 .background(Color(0xFF171513))
                 .border(1.5.dp, if (itemName == null) Color(0xFF47413A) else borderColor),
             contentAlignment = Alignment.Center
@@ -434,7 +433,7 @@ private fun GearSlot(name: String, index: Int, item: JSONObject? = null, compact
             if (iconUrl != null) AsyncImage(model = iconUrl, contentDescription = itemName ?: name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Icon(Icons.Rounded.Shield, null, tint = Color(0xFFC5BBA8), modifier = Modifier.size(25.dp))
         }
-        if (showLabel) Text(name, color = Color(0xFFE0D9CD), fontSize = if (compact) 8.sp else 9.sp, maxLines = 1)
+        if (showLabel) Text(name, color = Color(0xFFE0D9CD), fontSize = if (compact) 9.sp else 10.sp, maxLines = 1)
     }
     if (showDetails) {
         ItemTooltipDialog(item = item, slotName = name, onDismiss = { showDetails = false })
