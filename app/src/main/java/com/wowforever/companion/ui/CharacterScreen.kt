@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Work
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.wowforever.companion.BuildConfig
 import com.wowforever.companion.data.CharacterApi
 import kotlinx.coroutines.launch
@@ -85,6 +86,7 @@ fun CharacterScreen() {
 private fun ProfileTab() {
     var selectedPage by remember { mutableStateOf("PERSONNAGE") }
     var hd by remember { mutableStateOf(true) }
+    var imageVersion by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("wow_companion", android.content.Context.MODE_PRIVATE) }
     var apiBaseUrl by remember { mutableStateOf(prefs.getString("api_base_url", DEFAULT_API_BASE_URL).orEmpty().ifBlank { DEFAULT_API_BASE_URL }) }
@@ -99,7 +101,8 @@ private fun ProfileTab() {
             loading = true
             error = null
             try {
-                profile = CharacterApi.load(apiBaseUrl, "Elonye", "Holylight", "eu")
+                profile = CharacterApi.load(apiBaseUrl, "Elonye", "Holylight", "eu", forceRefresh = true)
+                imageVersion++
             } catch (e: Exception) {
                 error = e.message ?: "Impossible de charger le personnage."
             } finally { loading = false }
@@ -167,7 +170,7 @@ private fun ProfileTab() {
                         left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = false) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp).graphicsLayer(scaleX = 2.8f, scaleY = 2.15f))
+                        if (characterImage != null) AsyncImage(model = ImageRequest.Builder(context).data(characterImage).memoryCacheKey("${characterImage}_$imageVersion").diskCacheKey("${characterImage}_$imageVersion").crossfade(true).build(), contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp), contentScale = ContentScale.Fit)
                         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Rounded.Person, null, tint = Color(0xFFD4C2A4), modifier = Modifier.size(205.dp))
                             Text("Aperçu 3D indisponible", color = Color(0xFFBDAE96), fontSize = 10.sp)
@@ -184,11 +187,11 @@ private fun ProfileTab() {
             Row(Modifier.fillMaxWidth().background(Color(0xFF1B1512)).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("SD", color = if (!hd) Color(0xFFFFC629) else Color.White, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(8.dp))
-                Switch(checked = hd, onCheckedChange = { hd = it })
+                Switch(checked = hd, onCheckedChange = { hd = it; imageVersion++ }, enabled = !loading)
                 Spacer(Modifier.width(8.dp))
                 Text("HD", color = if (hd) Color(0xFFFFC629) else Color.White, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                TextButton(onClick = { refresh() }) { Text("↻ Actualiser", color = Color(0xFFFFC629), fontSize = 12.sp) }
+                TextButton(onClick = { refresh() }, enabled = !loading) { Text(if (loading) "Chargement…" else "↻ Actualiser", color = Color(0xFFFFC629), fontSize = 12.sp) }
             }
         } else {
             Box(Modifier.fillMaxWidth().height(300.dp).padding(20.dp), contentAlignment = Alignment.Center) { Text("Données de cette section à synchroniser.", color = Muted) }
