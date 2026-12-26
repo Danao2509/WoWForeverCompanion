@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -135,7 +136,7 @@ private fun ProfileTab() {
             Text("W", color = Color(0xFFFFC629), fontSize = 34.sp, fontWeight = FontWeight.Black)
             Icon(Icons.Rounded.Person, null, tint = Color.White, modifier = Modifier.size(26.dp))
         }
-        Box(Modifier.fillMaxWidth().height(if (apiBaseUrl.isBlank()) 250.dp else 150.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
+        Box(Modifier.fillMaxWidth().height(if (apiBaseUrl.isBlank()) 220.dp else 105.dp).background(Brush.verticalGradient(listOf(Color(0xFF49352B), Color(0xFF211A17)))).padding(start = 20.dp, top = 22.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Text(p?.optString("name")?.takeIf { it.isNotBlank() } ?: "Elonye Holylight", color = Color(0xFFF4F0E9), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                 val level = p?.optInt("level", 33) ?: 33
@@ -160,13 +161,13 @@ private fun ProfileTab() {
             }
         }
         if (selectedPage == "PERSONNAGE") {
-            Box(Modifier.fillMaxWidth().height(620.dp).background(Brush.verticalGradient(listOf(Color(0xFF3B342A), Color(0xFF24211B), Color(0xFF100D0C))))) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 22.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Box(Modifier.fillMaxWidth().height(520.dp).background(Brush.verticalGradient(listOf(Color(0xFF3B342A), Color(0xFF24211B), Color(0xFF100D0C))))) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = false) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(570.dp))
+                        if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(500.dp).graphicsLayer(scaleX = 2.0f, scaleY = 1.65f))
                         else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Rounded.Person, null, tint = Color(0xFFD4C2A4), modifier = Modifier.size(205.dp))
                             Text("Aperçu 3D indisponible", color = Color(0xFFBDAE96), fontSize = 10.sp)
