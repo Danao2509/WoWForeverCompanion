@@ -162,8 +162,8 @@ private fun ProfileTab() {
         if (selectedPage == "PERSONNAGE") {
             Box(Modifier.fillMaxWidth().height(620.dp).background(Brush.verticalGradient(listOf(Color(0xFF3B342A), Color(0xFF24211B), Color(0xFF100D0C))))) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 22.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key]) }
+                    Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        left.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i, itemMap[key], showLabel = false) }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         if (characterImage != null) AsyncImage(model = characterImage, contentDescription = "Personnage Elonye Holylight", modifier = Modifier.fillMaxWidth().height(570.dp))
@@ -173,11 +173,11 @@ private fun ProfileTab() {
                         }
                     }
                     Column(Modifier.width(62.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        right.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i + 8, itemMap[key]) }
+                        right.forEachIndexed { i, key -> GearSlot(key.toSlotLabel(), i + 8, itemMap[key], showLabel = false) }
                     }
                 }
                 Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(bottom = 16.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    listOf("MAIN_HAND", "OFF_HAND", "RANGED").forEachIndexed { i, key -> val item = itemMap[key]; GearSlot(key.toSlotLabel(), i + 16, item, compact = true) }
+                    listOf("MAIN_HAND", "OFF_HAND", "RANGED").forEachIndexed { i, key -> val item = itemMap[key]; GearSlot(key.toSlotLabel(), i + 16, item, compact = true, showLabel = false) }
                 }
             }
             Row(Modifier.fillMaxWidth().background(Color(0xFF1B1512)).padding(horizontal = 18.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -408,7 +408,7 @@ private fun ProfessionCard(profession: JSONObject) {
 @Composable private fun SectionTitle(title: String, subtitle: String) { Column { Text(title, color = Gold, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp); Text(subtitle, color = Muted, fontSize = 11.sp) } }
 @Composable private fun DataLine(label: String, value: String) { Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(label, color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f)); Text(value, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium) } }
 @Composable
-private fun GearSlot(name: String, index: Int, item: JSONObject? = null, compact: Boolean = false) {
+private fun GearSlot(name: String, index: Int, item: JSONObject? = null, compact: Boolean = false, showLabel: Boolean = true) {
     var showDetails by remember { mutableStateOf(false) }
     val itemName = item?.optString("name")?.takeIf { it.isNotBlank() }
     val iconUrl = item?.optString("icon_url")?.takeIf { it.startsWith("http") }
@@ -429,7 +429,7 @@ private fun GearSlot(name: String, index: Int, item: JSONObject? = null, compact
             if (iconUrl != null) AsyncImage(model = iconUrl, contentDescription = itemName ?: name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else Icon(Icons.Rounded.Shield, null, tint = Color(0xFFC5BBA8), modifier = Modifier.size(25.dp))
         }
-        Text(name, color = Color(0xFFE0D9CD), fontSize = if (compact) 8.sp else 9.sp, maxLines = 1)
+        if (showLabel) Text(name, color = Color(0xFFE0D9CD), fontSize = if (compact) 8.sp else 9.sp, maxLines = 1)
     }
     if (showDetails) {
         ItemTooltipDialog(item = item, slotName = name, onDismiss = { showDetails = false })
